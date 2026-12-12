@@ -1,10 +1,11 @@
 import { useState } from "react";
-import { Link, Navigate, useNavigate, useParams, useSearchParams } from "react-router-dom";
+import { Link, Navigate, useParams, useSearchParams } from "react-router-dom";
 import { ArrowRight, ShieldCheck } from "lucide-react";
 import PublicHeader from "../components/PublicHeader.jsx";
 import PageHeader from "../components/PageHeader.jsx";
 import { useToast } from "../context/ToastContext.jsx";
 import { creators, suggestedAmounts } from "../data/creators.js";
+import { useAuth } from "../context/AuthContext.jsx";
 import { formatNaira } from "../utils/format.js";
 
 const PLATFORM_FEE_RATE = 0.05;
@@ -12,12 +13,18 @@ const PLATFORM_FEE_RATE = 0.05;
 export default function SupportFlow() {
   const { username } = useParams();
   const [searchParams] = useSearchParams();
-  const navigate = useNavigate();
   const { showToast } = useToast();
+  const { profile, isOnboarded } = useAuth();
 
-  const creator = creators.find(
+  const listedCreator = creators.find(
     (item) => item.username.toLowerCase() === (username || "").toLowerCase()
   );
+  const creator =
+    listedCreator ||
+    (isOnboarded &&
+    profile.username.toLowerCase() === (username || "").toLowerCase()
+      ? profile
+      : null);
 
   // Read an amount passed from the profile page, e.g. ?amount=2500
   const requested = Number(searchParams.get("amount")) || 0;
@@ -47,16 +54,7 @@ export default function SupportFlow() {
       showToast("Minimum support is ₦100");
       return;
     }
-    // Payments are not connected yet; this demo flow goes straight to success.
-    navigate("/support/success", {
-      state: {
-        username: creator.username,
-        displayName: creator.displayName,
-        amount: effectiveAmount,
-        name: anonymous ? "Anonymous" : name.trim() || "Anonymous",
-        message: message.trim(),
-      },
-    });
+    showToast("Payments are not available yet");
   }
 
   return (
@@ -162,7 +160,7 @@ export default function SupportFlow() {
           </button>
           <p className="flex items-start gap-2 text-xs leading-relaxed text-muted">
             <ShieldCheck size={14} className="mt-0.5 shrink-0 text-brand" />
-            Demo checkout. No real payment is taken until payments are connected. See the{" "}
+            Payment availability may vary by account. See the{" "}
             <Link to="/terms" className="font-semibold text-brand">
               Terms
             </Link>{" "}

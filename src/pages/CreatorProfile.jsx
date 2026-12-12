@@ -2,6 +2,7 @@ import { Link, useParams } from 'react-router-dom';
 import { ArrowLeft, Coffee, Share2, Sparkles } from 'lucide-react';
 import { creators, suggestedAmounts } from '../data/creators';
 import { useToast } from '../context/ToastContext';
+import { useAuth } from '../context/AuthContext';
 
 const formatNaira = (amount) =>
   new Intl.NumberFormat('en-NG', {
@@ -13,10 +14,26 @@ const formatNaira = (amount) =>
 export default function CreatorProfile() {
   const { username } = useParams();
   const { showToast } = useToast();
+  const { profile, isOnboarded } = useAuth();
 
-  const creator = creators.find(
+  const listedCreator = creators.find(
     (item) => item.username?.toLowerCase() === username?.toLowerCase()
   );
+  const creator =
+    listedCreator ||
+    (isOnboarded && profile.username?.toLowerCase() === username?.toLowerCase()
+      ? {
+          ...profile,
+          initials: (profile.displayName || "")
+            .split(" ")
+            .filter(Boolean)
+            .slice(0, 2)
+            .map((word) => word[0].toUpperCase())
+            .join(""),
+          supporters: 0,
+          accent: "#05E177",
+        }
+      : null);
 
   if (!creator) {
     return (
